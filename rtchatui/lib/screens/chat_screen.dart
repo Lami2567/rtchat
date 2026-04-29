@@ -275,7 +275,11 @@ class _ChatScreenState extends State<ChatScreen>
               ),
               child: const Text(
                 'Offline voice input is unavailable on this device. Android 11 or newer is required, but you can still type and use text-to-speech.',
-                style: TextStyle(color: Colors.white70, height: 1.35),
+                style: TextStyle(
+                  color: Colors.white70,
+                  height: 1.35,
+                  fontSize: 18,
+                ),
               ),
             ),
           Expanded(
@@ -307,9 +311,10 @@ class _ChatScreenState extends State<ChatScreen>
               child: Text(
                 _partialTranscript,
                 style: const TextStyle(
-                    color: Colors.tealAccent,
-                    fontSize: 16,
-                    fontStyle: FontStyle.italic),
+                  color: Colors.tealAccent,
+                  fontSize: 24,
+                  fontStyle: FontStyle.italic,
+                ),
               ),
             ),
           _buildInputArea(),
@@ -337,10 +342,14 @@ class _ChatScreenState extends State<ChatScreen>
               ),
               child: TextField(
                 controller: _textController,
-                style: const TextStyle(color: Colors.white),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  height: 1.4,
+                ),
                 decoration: const InputDecoration(
                   hintText: 'Type a message...',
-                  hintStyle: TextStyle(color: Colors.white38),
+                  hintStyle: TextStyle(color: Colors.white38, fontSize: 18),
                   border: InputBorder.none,
                 ),
                 onSubmitted: (_) => _sendTypedMessage(),
@@ -409,6 +418,9 @@ class _ChatScreenState extends State<ChatScreen>
     _pulseController.dispose();
     _stt.dispose();
     _offlineSTT.dispose();
+    if (!widget.isOffline) {
+      WebSocketService.clearOnMessageCallback();
+    }
     _textController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -455,18 +467,22 @@ class _ChatBubble extends StatelessWidget {
               if (!isMe)
                 Text(sender,
                     style: const TextStyle(
-                        fontSize: 10,
+                        fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: Colors.tealAccent)),
               Text(text,
-                  style: const TextStyle(color: Colors.white, fontSize: 15)),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    height: 1.35,
+                  )),
               const SizedBox(height: 4),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(DateFormat('hh:mm a').format(time),
                       style: TextStyle(
-                          color: Colors.white.withOpacity(0.5), fontSize: 9)),
+                          color: Colors.white.withOpacity(0.5), fontSize: 12)),
                   if (isMe) ...[
                     const SizedBox(width: 4),
                     const Icon(Icons.done_all, size: 12, color: Colors.white54),

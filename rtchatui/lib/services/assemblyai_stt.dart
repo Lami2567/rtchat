@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:web_socket_channel/io.dart';
 import 'package:record/record.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'websocket_service.dart';
 
 typedef TranscriptCallback = void Function(String partial, String finalText);
 
@@ -21,16 +21,8 @@ class AssemblyAIStreamingSTT {
     _onTranscript = callback;
   }
 
-  String _cleanEnvValue(String? value) {
-    if (value == null) return '';
-    return value.split('#').first.trim();
-  }
-
   Uri _backendUri(String path, [Map<String, String>? queryParameters]) {
-    final rawBaseUrl = _cleanEnvValue(dotenv.env['WS_URL']);
-    final baseUri = Uri.parse(
-      rawBaseUrl.isEmpty ? 'http://10.0.2.2:3000' : rawBaseUrl,
-    );
+    final baseUri = Uri.parse(WebSocketService.serverUrl);
     return baseUri.replace(
       path: path,
       queryParameters: queryParameters,

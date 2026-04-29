@@ -106,6 +106,47 @@ io.on('connection', (socket) => {
         }
     });
 
+    socket.on('connection_request', (payload) => {
+        const { from, to, timestamp } = payload || {};
+        const targetSocketId = userSockets.get(to);
+
+        if (targetSocketId) {
+            io.to(targetSocketId).emit('connection_request', {
+                from,
+                timestamp: timestamp || Date.now()
+            });
+            console.log(`Connection request from ${from} to ${to}`);
+        } else {
+            socket.emit('error', { message: 'User not online' });
+        }
+    });
+
+    socket.on('connection_accept', (payload) => {
+        const { from, to, timestamp } = payload || {};
+        const targetSocketId = userSockets.get(to);
+
+        if (targetSocketId) {
+            io.to(targetSocketId).emit('connection_accepted', {
+                from,
+                timestamp: timestamp || Date.now()
+            });
+            console.log(`Connection accepted by ${from} for ${to}`);
+        }
+    });
+
+    socket.on('connection_decline', (payload) => {
+        const { from, to, timestamp } = payload || {};
+        const targetSocketId = userSockets.get(to);
+
+        if (targetSocketId) {
+            io.to(targetSocketId).emit('connection_declined', {
+                from,
+                timestamp: timestamp || Date.now()
+            });
+            console.log(`Connection declined by ${from} for ${to}`);
+        }
+    });
+
     socket.on('disconnect', () => {
         if (socket.userId) {
             userSockets.delete(socket.userId);
