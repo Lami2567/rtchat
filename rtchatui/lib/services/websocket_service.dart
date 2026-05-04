@@ -24,32 +24,46 @@ class WebSocketService {
     return envServerUrl.isEmpty ? _defaultServerUrl : envServerUrl;
   }
 
-  static void connect() {
-    if (_socketInstance != null) {
-      if (!socket.connected) {
-        socket.connect();
-      }
-      return;
-    }
-
-    _socketInstance = io(serverUrl, OptionBuilder()
-        .setTransports(['websocket'])
-        .enableReconnection()
-        .disableAutoConnect()
-        .build());
-
-    socket.connect();
+  static void _attachLifecycleHandlers(Socket socket) {
     socket.onConnect((_) {
-      debugPrint('Connected to server');
+      debugPrint('Connected to server: $serverUrl');
       isConnected.value = true;
       socket.emit('register', UserService.userId);
     });
-    
-    socket.onDisconnect((_) {
-      debugPrint('Disconnected from server');
+
+    socket.onDisconnect((reason) {
+      debugPrint('Disconnected from server: $reason');
       isConnected.value = false;
     });
 
+    socket.onConnectError((error) {
+      debugPrint('Socket connect error: $error');
+      isConnected.value = false;
+    });
+
+    socket.onError((error) {
+      debugPrint('Socket error: $error');
+      isConnected.value = false;
+    });
+
+    socket.onReconnect((_) {
+      debugPrint('Reconnected to server');
+      isConnected.value = true;
+      socket.emit('register', UserService.userId);
+    });
+
+    socket.onReconnectError((error) {
+      debugPrint('Socket reconnect error: $error');
+      isConnected.value = false;
+    });
+
+    socket.onReconnectFailed((_) {
+      debugPrint('Socket reconnect failed');
+      isConnected.value = false;
+    });
+  }
+
+  static void _attachMessageHandlers(Socket socket) {
     socket.on('private_message', (data) {
       _onMessageCallback?.call(data);
     });
@@ -65,10 +79,35 @@ class WebSocketService {
     socket.on('connection_declined', (data) {
       _onConnectionDeclinedCallback?.call(data);
     });
+  }
 
-    socket.on('error', (err) {
-      debugPrint('Socket error: $err');
-    });
+  static void connect() {
+    if (_socketInstance != null) {
+      if (!socket.connected) {
+        isConnected.value = false;
+        socket.connect();
+      } else {
+        isConnected.value = true;
+      }
+      return;
+    }
+
+    _socketInstance = io(
+      serverUrl,
+      OptionBuilder()
+          .setTransports(['websocket', 'polling'])
+          .enableReconnection()
+          .setReconnectionAttempts(10)
+          .setReconnectionDelay(1000)
+          .setTimeout(20000)
+          .disableAutoConnect()
+          .build(),
+    );
+
+    _attachLifecycleHandlers(socket);
+    _attachMessageHandlers(socket);
+    isConnected.value = socket.connected;
+    socket.connect();
   }
 
   static void setOnMessageCallback(Function(dynamic) callback) {
@@ -114,7 +153,8 @@ class WebSocketService {
     }
   }
 
-  static void sendMessage(String to, String type, String data, {String? msgId, int? timestamp}) {
+  static void sendMessage(String to, String type, String data,
+      {String? msgId, int? timestamp}) {
     if (socket.connected) {
       socket.emit('private_message', {
         'from': UserService.userId,
@@ -128,6 +168,7 @@ class WebSocketService {
   }
 
   static void disconnect() {
+    isConnected.value = false;
     _socketInstance?.disconnect();
   }
 }
